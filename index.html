@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>OA DMT handtekening - beheer</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f3f3f1;color:#111;font:16px/1.5 Arial,Helvetica,sans-serif}
+  main{max-width:760px;margin:0 auto;padding:40px 20px 64px}
+  h1{font-size:28px;line-height:1.2;margin:0 0 8px} h2{font-size:18px;margin:36px 0 8px} p{margin:0 0 12px}
+  label{display:block;font-weight:bold;font-size:14px;margin-bottom:4px}
+  .velden{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:12px}
+  input{width:100%;font:inherit;padding:10px 12px;border:1px solid #777;background:#fff;color:#111}
+  button{font:inherit;font-weight:bold;cursor:pointer;padding:12px 22px;border:0;background:#111;color:#fff}
+  button:hover{background:#333} button:disabled{background:#999;cursor:not-allowed}
+  input:focus-visible,button:focus-visible{outline:3px solid #2b6cb0;outline-offset:2px}
+  #voorbeeld{background:#fff;border:1px solid #ccc;padding:24px;overflow-x:auto}
+  code{display:block;background:#fff;border:1px solid #ccc;padding:12px;overflow-wrap:anywhere;min-height:48px;font-size:13px}
+  #status{font-weight:bold} .ok{color:#17692f} .fout{color:#b00020}
+  @media(max-width:560px){.velden{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Beheer van de OA DMT handtekening</h1>
+  <p>Deze pagina is alleen voor de beheerder.</p>
+
+  <h2>1. Manifest downloaden</h2>
+  <p id="status"></p>
+  <button id="dl" type="button" disabled>Download manifest.xml</button>
+
+  <h2>2. Handtekening van een collega bekijken</h2>
+  <div class="velden">
+    <div><label for="naam">Naam</label><input id="naam"></div>
+    <div><label for="mail">E-mailadres</label><input id="mail" type="email"></div>
+  </div>
+  <p id="gevonden"></p>
+  <div id="voorbeeld"></div>
+
+  <h2>3. Functie toevoegen of wijzigen</h2>
+  <p>Vul hierboven het e-mailadres in en hier de functie. Zet de regel daarna bovenaan in <b>handtekening.js</b>, onder <b>var FUNCTIES = {</b>. Bestaat de code daar al, vervang dan die regel.</p>
+  <label for="func">Functie</label><input id="func" style="margin-bottom:12px">
+  <code id="regel"></code>
+</main>
+<script src="handtekening.js"></script>
+<script type="text/plain" id="manifest"><?xml version="1.0" encoding="UTF-8"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0" xmlns:mailappor="http://schemas.microsoft.com/office/mailappversionoverrides/1.0" xsi:type="MailApp">
+  <Id>04dea139-ce66-4e91-ac0c-170568b610af</Id>
+  <Version>@@VERSION@@</Version>
+  <ProviderName>Ontwerpatelier Peter Jannes | DMT architecten</ProviderName>
+  <DefaultLocale>nl-NL</DefaultLocale>
+  <DisplayName DefaultValue="OA DMT handtekening"/>
+  <Description DefaultValue="Plaatst automatisch de bedrijfshandtekening in nieuwe mails en antwoorden."/>
+  <IconUrl DefaultValue="@@BASE@@icon-64.png"/>
+  <HighResolutionIconUrl DefaultValue="@@BASE@@icon-128.png"/>
+  <SupportUrl DefaultValue="https://www.ontwerpatelier.be/"/>
+  <AppDomains>
+    <AppDomain>@@ORIGIN@@</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Mailbox"/>
+  </Hosts>
+  <Requirements>
+    <Sets>
+      <Set Name="Mailbox" MinVersion="1.1"/>
+    </Sets>
+  </Requirements>
+  <FormSettings>
+    <Form xsi:type="ItemEdit">
+      <DesktopSettings>
+        <SourceLocation DefaultValue="@@BASE@@launch.html"/>
+      </DesktopSettings>
+    </Form>
+  </FormSettings>
+  <Permissions>ReadWriteItem</Permissions>
+  <Rule xsi:type="ItemIs" ItemType="Message" FormType="Edit"/>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/mailappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <VersionOverrides xmlns="http://schemas.microsoft.com/office/mailappversionoverrides/1.1" xsi:type="VersionOverridesV1_1">
+      <Requirements>
+        <bt:Sets DefaultMinVersion="1.5">
+          <bt:Set Name="Mailbox"/>
+        </bt:Sets>
+      </Requirements>
+      <Hosts>
+        <Host xsi:type="MailHost">
+          <Runtimes>
+            <Runtime resid="WebViewRuntime.Url">
+              <Override type="javascript" resid="JSRuntime.Url"/>
+            </Runtime>
+          </Runtimes>
+          <DesktopFormFactor>
+            <FunctionFile resid="WebViewRuntime.Url"/>
+            <ExtensionPoint xsi:type="MessageComposeCommandSurface">
+              <OfficeTab id="TabDefault">
+                <Group id="oadmtGroup">
+                  <Label resid="Group.Label"/>
+                  <Control xsi:type="Button" id="oadmtButton">
+                    <Label resid="Button.Label"/>
+                    <Supertip>
+                      <Title resid="Button.Label"/>
+                      <Description resid="Button.Tip"/>
+                    </Supertip>
+                    <Icon>
+                      <bt:Image size="16" resid="Icon.16"/>
+                      <bt:Image size="32" resid="Icon.32"/>
+                      <bt:Image size="80" resid="Icon.80"/>
+                    </Icon>
+                    <Action xsi:type="ExecuteFunction">
+                      <FunctionName>plaatsHandtekening</FunctionName>
+                    </Action>
+                  </Control>
+                </Group>
+              </OfficeTab>
+            </ExtensionPoint>
+            <ExtensionPoint xsi:type="LaunchEvent">
+              <LaunchEvents>
+                <LaunchEvent Type="OnNewMessageCompose" FunctionName="plaatsHandtekening"/>
+              </LaunchEvents>
+              <SourceLocation resid="WebViewRuntime.Url"/>
+            </ExtensionPoint>
+          </DesktopFormFactor>
+          <MobileFormFactor>
+            <ExtensionPoint xsi:type="LaunchEvent">
+              <LaunchEvents>
+                <LaunchEvent Type="OnNewMessageCompose" FunctionName="plaatsHandtekening"/>
+              </LaunchEvents>
+              <SourceLocation resid="WebViewRuntime.Url"/>
+            </ExtensionPoint>
+          </MobileFormFactor>
+        </Host>
+      </Hosts>
+      <Resources>
+        <bt:Images>
+          <bt:Image id="Icon.16" DefaultValue="@@BASE@@icon-16.png"/>
+          <bt:Image id="Icon.32" DefaultValue="@@BASE@@icon-32.png"/>
+          <bt:Image id="Icon.80" DefaultValue="@@BASE@@icon-80.png"/>
+        </bt:Images>
+        <bt:Urls>
+          <bt:Url id="WebViewRuntime.Url" DefaultValue="@@BASE@@launch.html"/>
+          <bt:Url id="JSRuntime.Url" DefaultValue="@@BASE@@handtekening.js"/>
+        </bt:Urls>
+        <bt:ShortStrings>
+          <bt:String id="Group.Label" DefaultValue="OA DMT"/>
+          <bt:String id="Button.Label" DefaultValue="Handtekening"/>
+        </bt:ShortStrings>
+        <bt:LongStrings>
+          <bt:String id="Button.Tip" DefaultValue="Plaats de bedrijfshandtekening opnieuw in deze mail."/>
+        </bt:LongStrings>
+      </Resources>
+    </VersionOverrides>
+  </VersionOverrides>
+</OfficeApp>
+</script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var base=new URL('.',location.href), st=$('status');
+  if(base.protocol==='https:'){
+    st.textContent='Klaar. Het manifest verwijst naar '+base.href; st.className='ok'; $('dl').disabled=false;
+  }else{
+    st.textContent='Open deze pagina via het webadres (https://...), niet als bestand op je computer.'; st.className='fout';
+  }
+  function manifest(){
+    var d=new Date(), v=[1,(d.getFullYear()-2000)*100+d.getMonth()+1,d.getDate()*100+d.getHours(),d.getMinutes()].join('.');
+    return $('manifest').textContent.trim().split('@@BASE@@').join(base.href).split('@@ORIGIN@@').join(base.origin).split('@@VERSION@@').join(v);
+  }
+  window.maakManifest=manifest;
+  $('dl').addEventListener('click',function(){
+    var a=document.createElement('a'), u=URL.createObjectURL(new Blob([manifest()],{type:'application/xml'}));
+    a.href=u;a.download='manifest.xml';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},1000);
+  });
+  function toon(){
+    var mail=$('mail').value.trim(), f=mail?OADMT.functie(mail):'', nf=$('func').value.trim();
+    $('gevonden').textContent=mail?(f?'Functie in de lijst: '+f:'Geen functie in de lijst; die regel valt weg.'):'';
+    $('voorbeeld').innerHTML=OADMT.maak($('naam').value.trim()||'Voornaam Naam',nf||f);
+    $('regel').textContent=(mail&&nf)?'  '+JSON.stringify(OADMT.code(mail))+': '+JSON.stringify(nf)+',':'';
+  }
+  ['naam','mail','func'].forEach(function(i){$(i).addEventListener('input',toon)});
+  toon();
+})();
+</script>
+</body>
+</html>
