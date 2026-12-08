@@ -31,7 +31,9 @@ var FUNCTIES = {
 var OADMT = (function () {
   var BOVEN = "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:Aptos,Calibri,Arial,sans-serif;color:#000000;text-align:left;\"><tr><td height=\"20\" style=\"height:20px;font-size:1px;line-height:20px;\">&nbsp;</td></tr><tr><td style=\"padding:0;font-family:Aptos,Calibri,Arial,sans-serif;font-size:12pt;line-height:19px;color:#000000;\">Met vriendelijke groeten,<br>{{displayName}}</td></tr><tr><td height=\"20\" style=\"height:20px;font-size:1px;line-height:20px;\">&nbsp;</td></tr>";
   var FUNCTIERIJ = "<tr><td style=\"padding:0;font-family:Aptos,Calibri,Arial,sans-serif;font-size:10pt;line-height:17px;color:#000000;\">{{jobTitle}} \u2013 Ontwerpatelier Peter Jannes | DMT architecten</td></tr><tr><td height=\"20\" style=\"height:20px;font-size:1px;line-height:20px;\">&nbsp;</td></tr>";
-  var ONDER = "<tr><td style=\"padding:0;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;text-align:left;font-family:Arial,sans-serif;color:#000000;\"><tr><td width=\"90\" valign=\"top\" style=\"width:90px;padding:0 10px 0 7px;border-right:1pt solid #000000;vertical-align:top;\"><a href=\"https://www.ontwerpatelier.be/\" style=\"text-decoration:none;\"><img src=\"https://www.ontwerpatelier.be/dist/images/logo.png?v=2\" alt=\"OA\" width=\"84\" style=\"display:block;width:84px;height:auto;border:0;\"></a></td><td valign=\"top\" style=\"padding:2px 0 0 17px;vertical-align:top;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;text-align:left;font-family:Arial,sans-serif;color:#000000;\"><tr><td style=\"padding:0;font-size:9pt;line-height:15px;font-weight:bold;\">Ontwerpatelier Peter Jannes | DMT architecten bv</td></tr><tr><td height=\"20\" style=\"height:20px;font-size:1px;line-height:20px;\">&nbsp;</td></tr><tr><td style=\"padding:0;font-size:8pt;line-height:17px;\">Koning Boudewijnlaan 5 \u2013 2250 Olen<br>+32 14 26 67 39<br>Meirbrug 1 \u2013 2000 Antwerpen<br>+32 3 232 82 26</td></tr><tr><td height=\"9\" style=\"height:9px;font-size:1px;line-height:9px;\">&nbsp;</td></tr><tr><td style=\"padding:0;font-size:8pt;line-height:14px;\"><a href=\"https://www.ontwerpatelier.be/\" style=\"color:#000000;text-decoration:none;\"><span style=\"color:#000000;text-decoration:none;\">www.ontwerpatelier.be&nbsp;&#8599;</span></a></td></tr></table></td></tr></table></td></tr></table>";
+  var ONDER = "<tr><td style=\"padding:0;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;text-align:left;font-family:Arial,sans-serif;color:#000000;\"><tr><td width=\"90\" valign=\"top\" style=\"width:90px;padding:0 12px 0 3px;border-right:1pt solid #808080;vertical-align:top;\"><a href=\"https://www.ontwerpatelier.be/\" style=\"color:#000000;text-decoration:none;\">{{logo}}</a></td><td valign=\"top\" style=\"padding:2px 0 0 17px;vertical-align:top;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;text-align:left;font-family:Arial,sans-serif;color:#000000;\"><tr><td style=\"padding:0;font-size:9pt;line-height:15px;font-weight:bold;\">Ontwerpatelier Peter Jannes | DMT architecten bv</td></tr><tr><td height=\"20\" style=\"height:20px;font-size:1px;line-height:20px;\">&nbsp;</td></tr><tr><td style=\"padding:0;font-size:8pt;line-height:17px;\">Koning Boudewijnlaan 5 \u2013 2250 Olen<br><a href=\"tel:+3214266739\" style=\"color:#000000;text-decoration:none;\"><span style=\"color:#000000;text-decoration:none;\">+32&nbsp;14&nbsp;26&nbsp;67&nbsp;39</span></a><br>Meirbrug 1 \u2013 2000 Antwerpen<br><a href=\"tel:+3232328226\" style=\"color:#000000;text-decoration:none;\"><span style=\"color:#000000;text-decoration:none;\">+32&nbsp;3&nbsp;232&nbsp;82&nbsp;26</span></a></td></tr><tr><td height=\"9\" style=\"height:9px;font-size:1px;line-height:9px;\">&nbsp;</td></tr><tr><td style=\"padding:0;font-size:8pt;line-height:14px;\"><a href=\"https://www.ontwerpatelier.be/\" style=\"color:#000000;text-decoration:underline;\"><span style=\"color:#000000;text-decoration:underline;\">www.ontwerpatelier.be</span></a></td></tr></table></td></tr></table></td></tr></table>";
+  var LOGO = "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";
+  var LOGO_WEB = 'https://www.ontwerpatelier.be/dist/images/logo.png?v=2';
 
   function sha256(s) {
     var b = unescape(encodeURIComponent(s)), w = [], h = [], k = [], i, j, p = 2, c = 0, len = b.length;
@@ -67,29 +69,50 @@ var OADMT = (function () {
   function net(s) { return String(s || '').replace(/\s+/g, ' ').replace(/^ | $/g, ''); }
   function code(mail) { return sha256('oa-dmt:' + net(mail).toLowerCase()); }
   function functie(mail) { var c = code(mail); return FUNCTIES.hasOwnProperty(c) ? FUNCTIES[c] : ''; }
-  function maak(naam, f) {
+  function img(src) {
+    return '<img src="' + src + '" alt="OA" ' + (src === LOGO_WEB
+      ? 'width="84" style="display:block;width:84px;height:auto;margin:0 4px;border:0;">'
+      : 'width="92" height="55" style="display:block;width:92px;height:55px;border:0;">');
+  }
+  function tekst(naam, f) {
+    f = net(f);
+    return '\nMet vriendelijke groeten,\n' + net(naam) + '\n\n' + (f ? f + ' \u2013 ' : '') +
+      'Ontwerpatelier Peter Jannes | DMT architecten bv\n\nKoning Boudewijnlaan 5 \u2013 2250 Olen\n+32 14 26 67 39\n' +
+      'Meirbrug 1 \u2013 2000 Antwerpen\n+32 3 232 82 26\n\nwww.ontwerpatelier.be';
+  }
+  function maak(naam, f, src) {
     f = net(f);
     return BOVEN.replace('{{displayName}}', function () { return esc(net(naam)); }) +
-      (f ? FUNCTIERIJ.replace('{{jobTitle}}', function () { return esc(f); }) : '') + ONDER;
+      (f ? FUNCTIERIJ.replace('{{jobTitle}}', function () { return esc(f); }) : '') +
+      ONDER.replace('{{logo}}', function () { return img(src || 'data:image/png;base64,' + LOGO); });
   }
-  return { code: code, functie: functie, maak: maak };
+  return { code: code, functie: functie, maak: maak, tekst: tekst, LOGO: LOGO, LOGO_WEB: LOGO_WEB };
 })();
 
 function plaatsHandtekening(event) {
   function klaar() { event.completed(); }
+  function mislukt(e) { if (typeof console !== 'undefined') { console.error(e); } klaar(); }
   try {
-    var p = Office.context.mailbox.userProfile;
-    Office.context.mailbox.item.body.setSignatureAsync(
-      OADMT.maak(p.displayName, OADMT.functie(p.emailAddress)),
-      { coercionType: 'html' },
-      function (r) {
-        if (r.status === 'failed' && typeof console !== 'undefined') { console.error(r.error.message); }
-        klaar();
+    var item = Office.context.mailbox.item, p = Office.context.mailbox.userProfile;
+    var naam = p.displayName, f = OADMT.functie(p.emailAddress);
+    var zet = function (inhoud, soort) {
+      item.body.setSignatureAsync(inhoud, { coercionType: soort }, function (r) {
+        if (r.status === 'failed') { mislukt(r.error.message); } else { klaar(); }
       });
-  } catch (e) {
-    if (typeof console !== 'undefined') { console.error(e); }
-    klaar();
-  }
+    };
+    item.body.getTypeAsync(function (t) {
+      try {
+        // Mail zonder opmaak: handtekening als gewone tekst
+        if (t.status !== 'failed' && t.value === 'text') { zet(OADMT.tekst(naam, f), 'text'); return; }
+        // Logo in de mail zelf; lukt dat niet, dan het logo van de website
+        if (!item.addFileAttachmentFromBase64Async) { zet(OADMT.maak(naam, f, OADMT.LOGO_WEB), 'html'); return; }
+        var bestand = 'oa-logo-' + new Date().getTime().toString(36) + '.png';
+        item.addFileAttachmentFromBase64Async(OADMT.LOGO, bestand, { isInline: true }, function (r) {
+          zet(OADMT.maak(naam, f, r.status === 'failed' ? OADMT.LOGO_WEB : 'cid:' + bestand), 'html');
+        });
+      } catch (e) { mislukt(e); }
+    });
+  } catch (e) { mislukt(e); }
 }
 
 if (typeof Office !== 'undefined') {
