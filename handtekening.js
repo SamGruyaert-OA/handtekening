@@ -112,7 +112,9 @@ function plaatsHandtekening(event) {
   try {
     var item = Office.context.mailbox.item, p = Office.context.mailbox.userProfile;
     var a = OADMT.afwijkend(p.emailAddress);
-    var knop = !!(event && event.source && event.source.id);
+    // Nieuwe mail of antwoord: Outlook geeft een gebeurtenistype mee. Alleen zonder type is het een klik op de knop.
+    var nieuweMail = !!(event && typeof event.type === 'string' && event.type.length);
+    var knop = !nieuweMail && !!(event && event.source && event.source.id);
 
     var zetHandtekening = function (informeel) {
       var naam = p.displayName, f = OADMT.functie(p.emailAddress), g;
