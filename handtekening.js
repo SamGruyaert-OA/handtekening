@@ -36,13 +36,6 @@ var FUNCTIES = {
 /* AFWIJKEND: informele handtekening voor bepaalde collega's (code zoals hierboven).
    Standaard krijgen zij de informele versie; met de knop "Handtekening" in een mail
    wisselen ze tussen informeel en formeel. Formeel = de gewone handtekening. */
-/* TEST_LETTERTYPE: bij deze collega's zet de handtekening een startpunt in Arial 10 pt
-   waar je begint te typen (experiment). */
-var TEST_LETTERTYPE = {
-  "f2ad4c30afc726add89ed40054ba392cc1882b73bf3a100747be6d283b1b4c14": true
-};
-var TEST_LABEL = "dit is een test (versie 6)";
-
 var AFWIJKEND = {
   "1853750cbf31000a4e2f29570a4c041b39dc84da3a95c1555c31771a05b8f821": { "groet": "Groeten,", "naam": "Peter", "functie": false }
 };
@@ -106,37 +99,11 @@ var OADMT = (function () {
       (f ? FUNCTIERIJ.replace('{{jobTitle}}', function () { return esc(f); }) : '') +
       ONDER.replace('{{logo}}', function () { return img(src || 'data:image/png;base64,' + LOGO); });
   }
-  // Zet in het stuk waar je typt (boven handtekening of geciteerde mail) elk blok en elke span op Arial 10 pt
-  function typregelArial(html) {
-    var start = 0, b = /<body[^>]*>/i.exec(html);
-    if (b) { start = b.index + b[0].length; }
-    var eind = html.search(/<\/body>/i); if (eind < start) { eind = html.length; }
-    var grens = eind;
-    [/<div[^>]*id\s*=\s*["']?(Signature|appendonsend|divRplyFwdMsg)/i, /<hr\b/i, /<table[^>]*role\s*=\s*["']?presentation/i,
-     /<blockquote\b/i].forEach(function (re) {
-      var m = re.exec(html.slice(start)); if (m && start + m.index < grens) { grens = start + m.index; }
-    });
-    var kop = html.slice(0, start), boven = html.slice(start, grens), rest = html.slice(grens);
-    var FAM = 'font-family:Arial,Helvetica,sans-serif', GR = 'font-size:10pt';
-    var gevonden = false;
-    boven = boven.replace(/<(div|p|span)\b([^>]*)>/gi, function (tag, naam, attr) {
-      gevonden = true;
-      var st = /\sstyle\s*=\s*("([^"]*)"|'([^']*)')/i.exec(attr);
-      if (!st) { return '<' + naam + attr + ' style="' + FAM + ';' + GR + ';">'; }
-      var oud = st[2] !== undefined ? st[2] : st[3];
-      var stijl = oud.replace(/font-family\s*:[^;]*;?/gi, '').replace(/font-size\s*:[^;]*;?/gi, '');
-      stijl = FAM + ';' + GR + ';' + stijl;
-      return '<' + naam + attr.replace(st[0], ' style="' + stijl.replace(/"/g, "'") + '"') + '>';
-    });
-    if (!gevonden) { boven = '<div style="' + FAM + ';' + GR + ';"><br></div>' + boven; }
-    return kop + boven + rest;
-  }
-  function testLettertype(mail) { return TEST_LETTERTYPE.hasOwnProperty(code(mail)); }
   function afwijkend(mail) { var c = code(mail); return AFWIJKEND.hasOwnProperty(c) ? AFWIJKEND[c] : {}; }
-  return { code: code, functie: functie, afwijkend: afwijkend, testLettertype: testLettertype, typregelArial: typregelArial, maak: maak, tekst: tekst, LOGO: LOGO, LOGO_WEB: LOGO_WEB };
+  return { code: code, functie: functie, afwijkend: afwijkend, maak: maak, tekst: tekst, LOGO: LOGO, LOGO_WEB: LOGO_WEB };
 })();
 
-var GEHEUGEN = {};
+var STIJL_GEHEUGEN = {};
 
 function plaatsHandtekening(event) {
   function klaar() { event.completed(); }
@@ -147,82 +114,54 @@ function plaatsHandtekening(event) {
     // Nieuwe mail of antwoord: Outlook geeft een gebeurtenistype mee. Alleen zonder type is het een klik op de knop.
     var nieuweMail = !!(event && typeof event.type === 'string' && event.type.length);
 
-    // Per mail iets onthouden (met reserve in het geheugen)
-    var lees = function (sleutel, cb) {
-      try {
-        if (item.sessionData) {
-          item.sessionData.getAsync(sleutel, function (r) { cb(r.status === 'succeeded' ? r.value : GEHEUGEN[sleutel]); });
-          return;
-        }
-      } catch (e) {}
-      cb(GEHEUGEN[sleutel]);
-    };
-    var bewaar = function (sleutel, waarde, cb) {
-      GEHEUGEN[sleutel] = waarde;
-      try {
-        if (item.sessionData) { item.sessionData.setAsync(sleutel, waarde, function () { cb(); }); return; }
-      } catch (e) {}
-      cb();
-    };
-
-    // Experiment: opmaakregel die getypte tekst (Outlook markeert die met elementToProof) in Arial 10 pt toont
-    var stijlregel = function () {
-      return '';
-    };
-
     var zetHandtekening = function (informeel) {
       var naam = p.displayName, f = OADMT.functie(p.emailAddress), g;
       if (informeel) { naam = a.naam || naam; g = a.groet; if (a.functie === false) { f = ''; } }
-      if (TEST_LABEL && OADMT.testLettertype(p.emailAddress) && !g) { g = 'Met vriendelijke groeten, ' + TEST_LABEL; }
       var zet = function (inhoud, soort) {
         item.body.setSignatureAsync(inhoud, { coercionType: soort }, function (r) {
           if (r.status === 'failed') { mislukt(r.error.message); } else { klaar(); }
         });
       };
-      zetLettertype(function () { item.body.getTypeAsync(function (t) {
+      item.body.getTypeAsync(function (t) {
         try {
           // Mail zonder opmaak: handtekening als gewone tekst
           if (t.status !== 'failed' && t.value === 'text') { zet(OADMT.tekst(naam, f, g), 'text'); return; }
           // Logo in de mail zelf; lukt dat niet, dan het logo van de website
-          if (!item.addFileAttachmentFromBase64Async) { zet(stijlregel() + OADMT.maak(naam, f, OADMT.LOGO_WEB, g), 'html'); return; }
+          if (!item.addFileAttachmentFromBase64Async) { zet(OADMT.maak(naam, f, OADMT.LOGO_WEB, g), 'html'); return; }
           var bestand = 'oa-logo-' + new Date().getTime().toString(36) + '.png';
           item.addFileAttachmentFromBase64Async(OADMT.LOGO, bestand, { isInline: true }, function (r) {
-            zet(stijlregel() + OADMT.maak(naam, f, r.status === 'failed' ? OADMT.LOGO_WEB : 'cid:' + bestand, g), 'html');
+            zet(OADMT.maak(naam, f, r.status === 'failed' ? OADMT.LOGO_WEB : 'cid:' + bestand, g), 'html');
           });
         } catch (e) { mislukt(e); }
-      }); });
-    };
-
-    // Experiment: vóór logo en handtekening de lege typregel(s) op Arial 10 pt zetten, een keer per mail.
-    // Alleen als er nog geen afbeeldingen in de mail staan: die zouden bij het terugzetten breken.
-    var zetLettertype = function (verder) {
-      if (!OADMT.testLettertype(p.emailAddress)) { verder(); return; }
-      lees('oadmtLettertype', function (al) {
-        if (al) { verder(); return; }
-        bewaar('oadmtLettertype', 'ja', function () {
-          try {
-            item.body.getAsync('html', function (r) {
-              try {
-                if (r.status === 'failed' || !r.value || /<img\b/i.test(r.value)) { verder(); return; }
-                var nieuw = OADMT.typregelArial(r.value);
-                if (!nieuw || nieuw === r.value) { verder(); return; }
-                item.body.setAsync(nieuw, { coercionType: 'html' }, function () { verder(); });
-              } catch (e) { verder(); }
-            });
-          } catch (e) { verder(); }
-        });
       });
     };
 
     // Gewone handtekening voor wie geen informele versie heeft
     if (!a.groet) { zetHandtekening(false); return; }
+
     // Informeel bij een nieuwe mail; de knop wisselt tussen informeel en formeel
-    if (nieuweMail) { bewaar('oadmtStijl', 'informeel', function () { zetHandtekening(true); }); return; }
+    var lees = function (cb) {
+      try {
+        if (item.sessionData) {
+          item.sessionData.getAsync('oadmtStijl', function (r) { cb(r.status === 'succeeded' ? r.value : STIJL_GEHEUGEN.stijl); });
+          return;
+        }
+      } catch (e) {}
+      cb(STIJL_GEHEUGEN.stijl);
+    };
+    var bewaar = function (stijl, cb) {
+      STIJL_GEHEUGEN.stijl = stijl;
+      try {
+        if (item.sessionData) { item.sessionData.setAsync('oadmtStijl', stijl, function () { cb(); }); return; }
+      } catch (e) {}
+      cb();
+    };
+    if (nieuweMail) { bewaar('informeel', function () { zetHandtekening(true); }); return; }
     // Nog niets onthouden voor deze mail? Dan is dit de eerste keer: informeel.
     // Wel iets onthouden? Dan is het een klik op de knop: wisselen.
-    lees('oadmtStijl', function (huidig) {
+    lees(function (huidig) {
       var nieuw = !huidig ? 'informeel' : (huidig === 'formeel' ? 'informeel' : 'formeel');
-      bewaar('oadmtStijl', nieuw, function () { zetHandtekening(nieuw === 'informeel'); });
+      bewaar(nieuw, function () { zetHandtekening(nieuw === 'informeel'); });
     });
   } catch (e) { mislukt(e); }
 }
