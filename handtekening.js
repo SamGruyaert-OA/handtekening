@@ -41,7 +41,7 @@ var FUNCTIES = {
 var TEST_LETTERTYPE = {
   "f2ad4c30afc726add89ed40054ba392cc1882b73bf3a100747be6d283b1b4c14": true
 };
-var TEST_LABEL = "dit is een test (versie 5)";
+var TEST_LABEL = "dit is een test (versie 6)";
 
 var AFWIJKEND = {
   "1853750cbf31000a4e2f29570a4c041b39dc84da3a95c1555c31771a05b8f821": { "groet": "Groeten,", "naam": "Peter", "functie": false }
@@ -106,14 +106,16 @@ var OADMT = (function () {
       (f ? FUNCTIERIJ.replace('{{jobTitle}}', function () { return esc(f); }) : '') +
       ONDER.replace('{{logo}}', function () { return img(src || 'data:image/png;base64,' + LOGO); });
   }
-  // Zet in het stuk boven de handtekening elk blok en elke span op Arial 10 pt
+  // Zet in het stuk waar je typt (boven handtekening of geciteerde mail) elk blok en elke span op Arial 10 pt
   function typregelArial(html) {
-    var m = /groeten,/i.exec(html);
-    if (!m) { return ''; }
-    var grens = html.lastIndexOf('<table', m.index);
-    if (grens < 0) { return ''; }
     var start = 0, b = /<body[^>]*>/i.exec(html);
-    if (b && b.index < grens) { start = b.index + b[0].length; }
+    if (b) { start = b.index + b[0].length; }
+    var eind = html.search(/<\/body>/i); if (eind < start) { eind = html.length; }
+    var grens = eind;
+    [/<div[^>]*id\s*=\s*["']?(Signature|appendonsend|divRplyFwdMsg)/i, /<hr\b/i, /<table[^>]*role\s*=\s*["']?presentation/i,
+     /<blockquote\b/i].forEach(function (re) {
+      var m = re.exec(html.slice(start)); if (m && start + m.index < grens) { grens = start + m.index; }
+    });
     var kop = html.slice(0, start), boven = html.slice(start, grens), rest = html.slice(grens);
     var FAM = 'font-family:Arial,Helvetica,sans-serif', GR = 'font-size:10pt';
     var gevonden = false;
@@ -174,10 +176,10 @@ function plaatsHandtekening(event) {
       if (TEST_LABEL && OADMT.testLettertype(p.emailAddress) && !g) { g = 'Met vriendelijke groeten, ' + TEST_LABEL; }
       var zet = function (inhoud, soort) {
         item.body.setSignatureAsync(inhoud, { coercionType: soort }, function (r) {
-          if (r.status === 'failed') { mislukt(r.error.message); } else { zetLettertype(klaar); }
+          if (r.status === 'failed') { mislukt(r.error.message); } else { klaar(); }
         });
       };
-      item.body.getTypeAsync(function (t) {
+      zetLettertype(function () { item.body.getTypeAsync(function (t) {
         try {
           // Mail zonder opmaak: handtekening als gewone tekst
           if (t.status !== 'failed' && t.value === 'text') { zet(OADMT.tekst(naam, f, g), 'text'); return; }
@@ -188,10 +190,11 @@ function plaatsHandtekening(event) {
             zet(stijlregel() + OADMT.maak(naam, f, r.status === 'failed' ? OADMT.LOGO_WEB : 'cid:' + bestand, g), 'html');
           });
         } catch (e) { mislukt(e); }
-      });
+      }); });
     };
 
-    // Experiment: na de handtekening de lege typregel(s) boven de handtekening op Arial 10 pt zetten, een keer per mail
+    // Experiment: vóór logo en handtekening de lege typregel(s) op Arial 10 pt zetten, een keer per mail.
+    // Alleen als er nog geen afbeeldingen in de mail staan: die zouden bij het terugzetten breken.
     var zetLettertype = function (verder) {
       if (!OADMT.testLettertype(p.emailAddress)) { verder(); return; }
       lees('oadmtLettertype', function (al) {
@@ -200,7 +203,7 @@ function plaatsHandtekening(event) {
           try {
             item.body.getAsync('html', function (r) {
               try {
-                if (r.status === 'failed' || !r.value) { verder(); return; }
+                if (r.status === 'failed' || !r.value || /<img\b/i.test(r.value)) { verder(); return; }
                 var nieuw = OADMT.typregelArial(r.value);
                 if (!nieuw || nieuw === r.value) { verder(); return; }
                 item.body.setAsync(nieuw, { coercionType: 'html' }, function () { verder(); });
