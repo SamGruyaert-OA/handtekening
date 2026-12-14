@@ -36,6 +36,12 @@ var FUNCTIES = {
 /* AFWIJKEND: informele handtekening voor bepaalde collega's (code zoals hierboven).
    Standaard krijgen zij de informele versie; met de knop "Handtekening" in een mail
    wisselen ze tussen informeel en formeel. Formeel = de gewone handtekening. */
+/* TEST_LETTERTYPE: bij deze collega's zet de handtekening een startpunt in Arial 10 pt
+   waar je begint te typen (experiment). */
+var TEST_LETTERTYPE = {
+  "f2ad4c30afc726add89ed40054ba392cc1882b73bf3a100747be6d283b1b4c14": true
+};
+
 var AFWIJKEND = {
   "1853750cbf31000a4e2f29570a4c041b39dc84da3a95c1555c31771a05b8f821": { "groet": "Groeten,", "naam": "Peter", "functie": false }
 };
@@ -99,11 +105,12 @@ var OADMT = (function () {
       (f ? FUNCTIERIJ.replace('{{jobTitle}}', function () { return esc(f); }) : '') +
       ONDER.replace('{{logo}}', function () { return img(src || 'data:image/png;base64,' + LOGO); });
   }
+  function testLettertype(mail) { return TEST_LETTERTYPE.hasOwnProperty(code(mail)); }
   function afwijkend(mail) { var c = code(mail); return AFWIJKEND.hasOwnProperty(c) ? AFWIJKEND[c] : {}; }
-  return { code: code, functie: functie, afwijkend: afwijkend, maak: maak, tekst: tekst, LOGO: LOGO, LOGO_WEB: LOGO_WEB };
+  return { code: code, functie: functie, afwijkend: afwijkend, testLettertype: testLettertype, maak: maak, tekst: tekst, LOGO: LOGO, LOGO_WEB: LOGO_WEB };
 })();
 
-var STIJL_GEHEUGEN = {};
+var GEHEUGEN = {};
 
 function plaatsHandtekening(event) {
   function klaar() { event.completed(); }
@@ -113,6 +120,24 @@ function plaatsHandtekening(event) {
     var a = OADMT.afwijkend(p.emailAddress);
     // Nieuwe mail of antwoord: Outlook geeft een gebeurtenistype mee. Alleen zonder type is het een klik op de knop.
     var nieuweMail = !!(event && typeof event.type === 'string' && event.type.length);
+
+    // Per mail iets onthouden (met reserve in het geheugen)
+    var lees = function (sleutel, cb) {
+      try {
+        if (item.sessionData) {
+          item.sessionData.getAsync(sleutel, function (r) { cb(r.status === 'succeeded' ? r.value : GEHEUGEN[sleutel]); });
+          return;
+        }
+      } catch (e) {}
+      cb(GEHEUGEN[sleutel]);
+    };
+    var bewaar = function (sleutel, waarde, cb) {
+      GEHEUGEN[sleutel] = waarde;
+      try {
+        if (item.sessionData) { item.sessionData.setAsync(sleutel, waarde, function () { cb(); }); return; }
+      } catch (e) {}
+      cb();
+    };
 
     var zetHandtekening = function (informeel) {
       var naam = p.displayName, f = OADMT.functie(p.emailAddress), g;
@@ -136,32 +161,37 @@ function plaatsHandtekening(event) {
       });
     };
 
-    // Gewone handtekening voor wie geen informele versie heeft
-    if (!a.groet) { zetHandtekening(false); return; }
+    // Experiment: onzichtbaar startpunt in Arial 10 pt waar de cursor staat, een keer per mail
+    var zetLettertype = function (verder) {
+      if (!OADMT.testLettertype(p.emailAddress)) { verder(); return; }
+      lees('oadmtLettertype', function (al) {
+        if (al) { verder(); return; }
+        bewaar('oadmtLettertype', 'ja', function () {
+          try {
+            item.body.getTypeAsync(function (t) {
+              if (t.status === 'failed' || t.value !== 'html') { verder(); return; }
+              try {
+                item.body.setSelectedDataAsync(
+                  '<span style="font-family:Arial,Helvetica,sans-serif;font-size:10pt;color:#000000;">&#8203;</span>',
+                  { coercionType: 'html' }, function () { verder(); });
+              } catch (e) { verder(); }
+            });
+          } catch (e) { verder(); }
+        });
+      });
+    };
 
-    // Informeel bij een nieuwe mail; de knop wisselt tussen informeel en formeel
-    var lees = function (cb) {
-      try {
-        if (item.sessionData) {
-          item.sessionData.getAsync('oadmtStijl', function (r) { cb(r.status === 'succeeded' ? r.value : STIJL_GEHEUGEN.stijl); });
-          return;
-        }
-      } catch (e) {}
-      cb(STIJL_GEHEUGEN.stijl);
-    };
-    var bewaar = function (stijl, cb) {
-      STIJL_GEHEUGEN.stijl = stijl;
-      try {
-        if (item.sessionData) { item.sessionData.setAsync('oadmtStijl', stijl, function () { cb(); }); return; }
-      } catch (e) {}
-      cb();
-    };
-    if (nieuweMail) { bewaar('informeel', function () { zetHandtekening(true); }); return; }
-    // Nog niets onthouden voor deze mail? Dan is dit de eerste keer: informeel.
-    // Wel iets onthouden? Dan is het een klik op de knop: wisselen.
-    lees(function (huidig) {
-      var nieuw = !huidig ? 'informeel' : (huidig === 'formeel' ? 'informeel' : 'formeel');
-      bewaar(nieuw, function () { zetHandtekening(nieuw === 'informeel'); });
+    zetLettertype(function () {
+      // Gewone handtekening voor wie geen informele versie heeft
+      if (!a.groet) { zetHandtekening(false); return; }
+      // Informeel bij een nieuwe mail; de knop wisselt tussen informeel en formeel
+      if (nieuweMail) { bewaar('oadmtStijl', 'informeel', function () { zetHandtekening(true); }); return; }
+      // Nog niets onthouden voor deze mail? Dan is dit de eerste keer: informeel.
+      // Wel iets onthouden? Dan is het een klik op de knop: wisselen.
+      lees('oadmtStijl', function (huidig) {
+        var nieuw = !huidig ? 'informeel' : (huidig === 'formeel' ? 'informeel' : 'formeel');
+        bewaar('oadmtStijl', nieuw, function () { zetHandtekening(nieuw === 'informeel'); });
+      });
     });
   } catch (e) { mislukt(e); }
 }
