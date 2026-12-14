@@ -37,7 +37,8 @@ var FUNCTIES = {
    Standaard krijgen zij de informele versie; met de knop "Handtekening" in een mail
    wisselen ze tussen informeel en formeel. Formeel = de gewone handtekening. */
 var AFWIJKEND = {
-  "1853750cbf31000a4e2f29570a4c041b39dc84da3a95c1555c31771a05b8f821": { "groet": "Groeten,", "naam": "Peter", "functie": false }
+  "1853750cbf31000a4e2f29570a4c041b39dc84da3a95c1555c31771a05b8f821": { "groet": "Groeten,", "naam": "Peter", "functie": false },
+  "f2ad4c30afc726add89ed40054ba392cc1882b73bf3a100747be6d283b1b4c14": { "groet": "Groeten,", "naam": "Sam", "functie": false }  /* TIJDELIJK: test Sam */
 };
 
 var OADMT = (function () {
