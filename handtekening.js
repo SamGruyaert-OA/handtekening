@@ -41,7 +41,7 @@ var FUNCTIES = {
 var TEST_LETTERTYPE = {
   "f2ad4c30afc726add89ed40054ba392cc1882b73bf3a100747be6d283b1b4c14": true
 };
-var TEST_LABEL = "dit is een test (versie 4)";
+var TEST_LABEL = "dit is een test (versie 5)";
 
 var AFWIJKEND = {
   "1853750cbf31000a4e2f29570a4c041b39dc84da3a95c1555c31771a05b8f821": { "groet": "Groeten,", "naam": "Peter", "functie": false }
@@ -106,9 +106,32 @@ var OADMT = (function () {
       (f ? FUNCTIERIJ.replace('{{jobTitle}}', function () { return esc(f); }) : '') +
       ONDER.replace('{{logo}}', function () { return img(src || 'data:image/png;base64,' + LOGO); });
   }
+  // Zet in het stuk boven de handtekening elk blok en elke span op Arial 10 pt
+  function typregelArial(html) {
+    var m = /groeten,/i.exec(html);
+    if (!m) { return ''; }
+    var grens = html.lastIndexOf('<table', m.index);
+    if (grens < 0) { return ''; }
+    var start = 0, b = /<body[^>]*>/i.exec(html);
+    if (b && b.index < grens) { start = b.index + b[0].length; }
+    var kop = html.slice(0, start), boven = html.slice(start, grens), rest = html.slice(grens);
+    var FAM = 'font-family:Arial,Helvetica,sans-serif', GR = 'font-size:10pt';
+    var gevonden = false;
+    boven = boven.replace(/<(div|p|span)\b([^>]*)>/gi, function (tag, naam, attr) {
+      gevonden = true;
+      var st = /\sstyle\s*=\s*("([^"]*)"|'([^']*)')/i.exec(attr);
+      if (!st) { return '<' + naam + attr + ' style="' + FAM + ';' + GR + ';">'; }
+      var oud = st[2] !== undefined ? st[2] : st[3];
+      var stijl = oud.replace(/font-family\s*:[^;]*;?/gi, '').replace(/font-size\s*:[^;]*;?/gi, '');
+      stijl = FAM + ';' + GR + ';' + stijl;
+      return '<' + naam + attr.replace(st[0], ' style="' + stijl.replace(/"/g, "'") + '"') + '>';
+    });
+    if (!gevonden) { boven = '<div style="' + FAM + ';' + GR + ';"><br></div>' + boven; }
+    return kop + boven + rest;
+  }
   function testLettertype(mail) { return TEST_LETTERTYPE.hasOwnProperty(code(mail)); }
   function afwijkend(mail) { var c = code(mail); return AFWIJKEND.hasOwnProperty(c) ? AFWIJKEND[c] : {}; }
-  return { code: code, functie: functie, afwijkend: afwijkend, testLettertype: testLettertype, maak: maak, tekst: tekst, LOGO: LOGO, LOGO_WEB: LOGO_WEB };
+  return { code: code, functie: functie, afwijkend: afwijkend, testLettertype: testLettertype, typregelArial: typregelArial, maak: maak, tekst: tekst, LOGO: LOGO, LOGO_WEB: LOGO_WEB };
 })();
 
 var GEHEUGEN = {};
@@ -142,8 +165,7 @@ function plaatsHandtekening(event) {
 
     // Experiment: opmaakregel die getypte tekst (Outlook markeert die met elementToProof) in Arial 10 pt toont
     var stijlregel = function () {
-      if (!OADMT.testLettertype(p.emailAddress)) { return ''; }
-      return '<style>.elementToProof, .elementToProof * { font-family: Arial, Helvetica, sans-serif !important; font-size: 10pt !important; }</style>';
+      return '';
     };
 
     var zetHandtekening = function (informeel) {
@@ -169,19 +191,19 @@ function plaatsHandtekening(event) {
       });
     };
 
-    // Experiment: na de handtekening een onzichtbaar startpunt in Arial 10 pt waar de cursor staat, een keer per mail
+    // Experiment: na de handtekening de lege typregel(s) boven de handtekening op Arial 10 pt zetten, een keer per mail
     var zetLettertype = function (verder) {
       if (!OADMT.testLettertype(p.emailAddress)) { verder(); return; }
       lees('oadmtLettertype', function (al) {
         if (al) { verder(); return; }
         bewaar('oadmtLettertype', 'ja', function () {
           try {
-            item.body.getTypeAsync(function (t) {
-              if (t.status === 'failed' || t.value !== 'html') { verder(); return; }
+            item.body.getAsync('html', function (r) {
               try {
-                item.body.setSelectedDataAsync(
-                  '<span style="font-family:Arial,Helvetica,sans-serif;font-size:10pt;color:#000000;">&#8203;</span>',
-                  { coercionType: 'html' }, function () { verder(); });
+                if (r.status === 'failed' || !r.value) { verder(); return; }
+                var nieuw = OADMT.typregelArial(r.value);
+                if (!nieuw || nieuw === r.value) { verder(); return; }
+                item.body.setAsync(nieuw, { coercionType: 'html' }, function () { verder(); });
               } catch (e) { verder(); }
             });
           } catch (e) { verder(); }
