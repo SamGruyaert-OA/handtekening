@@ -114,7 +114,6 @@ function plaatsHandtekening(event) {
     var a = OADMT.afwijkend(p.emailAddress);
     // Nieuwe mail of antwoord: Outlook geeft een gebeurtenistype mee. Alleen zonder type is het een klik op de knop.
     var nieuweMail = !!(event && typeof event.type === 'string' && event.type.length);
-    var knop = !nieuweMail && !!(event && event.source && event.source.id);
 
     var zetHandtekening = function (informeel) {
       var naam = p.displayName, f = OADMT.functie(p.emailAddress), g;
@@ -158,9 +157,11 @@ function plaatsHandtekening(event) {
       } catch (e) {}
       cb();
     };
-    if (!knop) { bewaar('informeel', function () { zetHandtekening(true); }); return; }
+    if (nieuweMail) { bewaar('informeel', function () { zetHandtekening(true); }); return; }
+    // Nog niets onthouden voor deze mail? Dan is dit de eerste keer: informeel.
+    // Wel iets onthouden? Dan is het een klik op de knop: wisselen.
     lees(function (huidig) {
-      var nieuw = huidig === 'formeel' ? 'informeel' : 'formeel';
+      var nieuw = !huidig ? 'informeel' : (huidig === 'formeel' ? 'informeel' : 'formeel');
       bewaar(nieuw, function () { zetHandtekening(nieuw === 'informeel'); });
     });
   } catch (e) { mislukt(e); }
