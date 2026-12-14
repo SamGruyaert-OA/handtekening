@@ -33,9 +33,11 @@ var FUNCTIES = {
   "f2ad4c30afc726add89ed40054ba392cc1882b73bf3a100747be6d283b1b4c14": "BIM modelleur | IT-beheerder"
 };
 
-/* AFWIJKEND: andere groet of naam voor bepaalde collega's (code zoals hierboven). */
+/* AFWIJKEND: informele handtekening voor bepaalde collega's (code zoals hierboven).
+   Standaard krijgen zij de informele versie; met de knop "Handtekening" in een mail
+   wisselen ze tussen informeel en formeel. Formeel = de gewone handtekening. */
 var AFWIJKEND = {
-  "1853750cbf31000a4e2f29570a4c041b39dc84da3a95c1555c31771a05b8f821": { "groet": "Groeten,", "naam": "Peter" }
+  "1853750cbf31000a4e2f29570a4c041b39dc84da3a95c1555c31771a05b8f821": { "groet": "Groeten,", "naam": "Peter", "functie": false }
 };
 
 var OADMT = (function () {
@@ -101,28 +103,62 @@ var OADMT = (function () {
   return { code: code, functie: functie, afwijkend: afwijkend, maak: maak, tekst: tekst, LOGO: LOGO, LOGO_WEB: LOGO_WEB };
 })();
 
+var STIJL_GEHEUGEN = {};
+
 function plaatsHandtekening(event) {
   function klaar() { event.completed(); }
   function mislukt(e) { if (typeof console !== 'undefined') { console.error(e); } klaar(); }
   try {
     var item = Office.context.mailbox.item, p = Office.context.mailbox.userProfile;
-    var a = OADMT.afwijkend(p.emailAddress), naam = a.naam || p.displayName, f = OADMT.functie(p.emailAddress), g = a.groet;
-    var zet = function (inhoud, soort) {
-      item.body.setSignatureAsync(inhoud, { coercionType: soort }, function (r) {
-        if (r.status === 'failed') { mislukt(r.error.message); } else { klaar(); }
+    var a = OADMT.afwijkend(p.emailAddress);
+    var knop = !!(event && event.source && event.source.id);
+
+    var zetHandtekening = function (informeel) {
+      var naam = p.displayName, f = OADMT.functie(p.emailAddress), g;
+      if (informeel) { naam = a.naam || naam; g = a.groet; if (a.functie === false) { f = ''; } }
+      var zet = function (inhoud, soort) {
+        item.body.setSignatureAsync(inhoud, { coercionType: soort }, function (r) {
+          if (r.status === 'failed') { mislukt(r.error.message); } else { klaar(); }
+        });
+      };
+      item.body.getTypeAsync(function (t) {
+        try {
+          // Mail zonder opmaak: handtekening als gewone tekst
+          if (t.status !== 'failed' && t.value === 'text') { zet(OADMT.tekst(naam, f, g), 'text'); return; }
+          // Logo in de mail zelf; lukt dat niet, dan het logo van de website
+          if (!item.addFileAttachmentFromBase64Async) { zet(OADMT.maak(naam, f, OADMT.LOGO_WEB, g), 'html'); return; }
+          var bestand = 'oa-logo-' + new Date().getTime().toString(36) + '.png';
+          item.addFileAttachmentFromBase64Async(OADMT.LOGO, bestand, { isInline: true }, function (r) {
+            zet(OADMT.maak(naam, f, r.status === 'failed' ? OADMT.LOGO_WEB : 'cid:' + bestand, g), 'html');
+          });
+        } catch (e) { mislukt(e); }
       });
     };
-    item.body.getTypeAsync(function (t) {
+
+    // Gewone handtekening voor wie geen informele versie heeft
+    if (!a.groet) { zetHandtekening(false); return; }
+
+    // Informeel bij een nieuwe mail; de knop wisselt tussen informeel en formeel
+    var lees = function (cb) {
       try {
-        // Mail zonder opmaak: handtekening als gewone tekst
-        if (t.status !== 'failed' && t.value === 'text') { zet(OADMT.tekst(naam, f, g), 'text'); return; }
-        // Logo in de mail zelf; lukt dat niet, dan het logo van de website
-        if (!item.addFileAttachmentFromBase64Async) { zet(OADMT.maak(naam, f, OADMT.LOGO_WEB, g), 'html'); return; }
-        var bestand = 'oa-logo-' + new Date().getTime().toString(36) + '.png';
-        item.addFileAttachmentFromBase64Async(OADMT.LOGO, bestand, { isInline: true }, function (r) {
-          zet(OADMT.maak(naam, f, r.status === 'failed' ? OADMT.LOGO_WEB : 'cid:' + bestand, g), 'html');
-        });
-      } catch (e) { mislukt(e); }
+        if (item.sessionData) {
+          item.sessionData.getAsync('oadmtStijl', function (r) { cb(r.status === 'succeeded' ? r.value : STIJL_GEHEUGEN.stijl); });
+          return;
+        }
+      } catch (e) {}
+      cb(STIJL_GEHEUGEN.stijl);
+    };
+    var bewaar = function (stijl, cb) {
+      STIJL_GEHEUGEN.stijl = stijl;
+      try {
+        if (item.sessionData) { item.sessionData.setAsync('oadmtStijl', stijl, function () { cb(); }); return; }
+      } catch (e) {}
+      cb();
+    };
+    if (!knop) { bewaar('informeel', function () { zetHandtekening(true); }); return; }
+    lees(function (huidig) {
+      var nieuw = huidig === 'formeel' ? 'informeel' : 'formeel';
+      bewaar(nieuw, function () { zetHandtekening(nieuw === 'informeel'); });
     });
   } catch (e) { mislukt(e); }
 }
