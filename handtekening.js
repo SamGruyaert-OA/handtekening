@@ -41,6 +41,7 @@ var FUNCTIES = {
 var TEST_LETTERTYPE = {
   "f2ad4c30afc726add89ed40054ba392cc1882b73bf3a100747be6d283b1b4c14": true
 };
+var TEST_LABEL = "dit is een test (versie 3)";
 
 var AFWIJKEND = {
   "1853750cbf31000a4e2f29570a4c041b39dc84da3a95c1555c31771a05b8f821": { "groet": "Groeten,", "naam": "Peter", "functie": false }
@@ -142,6 +143,7 @@ function plaatsHandtekening(event) {
     var zetHandtekening = function (informeel) {
       var naam = p.displayName, f = OADMT.functie(p.emailAddress), g;
       if (informeel) { naam = a.naam || naam; g = a.groet; if (a.functie === false) { f = ''; } }
+      if (TEST_LABEL && OADMT.testLettertype(p.emailAddress) && !g) { g = 'Met vriendelijke groeten, ' + TEST_LABEL; }
       var zet = function (inhoud, soort) {
         item.body.setSignatureAsync(inhoud, { coercionType: soort }, function (r) {
           if (r.status === 'failed') { mislukt(r.error.message); } else { zetLettertype(klaar); }
