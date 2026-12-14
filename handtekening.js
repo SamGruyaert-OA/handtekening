@@ -41,7 +41,7 @@ var FUNCTIES = {
 var TEST_LETTERTYPE = {
   "f2ad4c30afc726add89ed40054ba392cc1882b73bf3a100747be6d283b1b4c14": true
 };
-var TEST_LABEL = "dit is een test (versie 3)";
+var TEST_LABEL = "dit is een test (versie 4)";
 
 var AFWIJKEND = {
   "1853750cbf31000a4e2f29570a4c041b39dc84da3a95c1555c31771a05b8f821": { "groet": "Groeten,", "naam": "Peter", "functie": false }
@@ -140,6 +140,12 @@ function plaatsHandtekening(event) {
       cb();
     };
 
+    // Experiment: opmaakregel die getypte tekst (Outlook markeert die met elementToProof) in Arial 10 pt toont
+    var stijlregel = function () {
+      if (!OADMT.testLettertype(p.emailAddress)) { return ''; }
+      return '<style>.elementToProof, .elementToProof * { font-family: Arial, Helvetica, sans-serif !important; font-size: 10pt !important; }</style>';
+    };
+
     var zetHandtekening = function (informeel) {
       var naam = p.displayName, f = OADMT.functie(p.emailAddress), g;
       if (informeel) { naam = a.naam || naam; g = a.groet; if (a.functie === false) { f = ''; } }
@@ -154,10 +160,10 @@ function plaatsHandtekening(event) {
           // Mail zonder opmaak: handtekening als gewone tekst
           if (t.status !== 'failed' && t.value === 'text') { zet(OADMT.tekst(naam, f, g), 'text'); return; }
           // Logo in de mail zelf; lukt dat niet, dan het logo van de website
-          if (!item.addFileAttachmentFromBase64Async) { zet(OADMT.maak(naam, f, OADMT.LOGO_WEB, g), 'html'); return; }
+          if (!item.addFileAttachmentFromBase64Async) { zet(stijlregel() + OADMT.maak(naam, f, OADMT.LOGO_WEB, g), 'html'); return; }
           var bestand = 'oa-logo-' + new Date().getTime().toString(36) + '.png';
           item.addFileAttachmentFromBase64Async(OADMT.LOGO, bestand, { isInline: true }, function (r) {
-            zet(OADMT.maak(naam, f, r.status === 'failed' ? OADMT.LOGO_WEB : 'cid:' + bestand, g), 'html');
+            zet(stijlregel() + OADMT.maak(naam, f, r.status === 'failed' ? OADMT.LOGO_WEB : 'cid:' + bestand, g), 'html');
           });
         } catch (e) { mislukt(e); }
       });
