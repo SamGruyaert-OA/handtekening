@@ -144,7 +144,7 @@ function plaatsHandtekening(event) {
       if (informeel) { naam = a.naam || naam; g = a.groet; if (a.functie === false) { f = ''; } }
       var zet = function (inhoud, soort) {
         item.body.setSignatureAsync(inhoud, { coercionType: soort }, function (r) {
-          if (r.status === 'failed') { mislukt(r.error.message); } else { klaar(); }
+          if (r.status === 'failed') { mislukt(r.error.message); } else { zetLettertype(klaar); }
         });
       };
       item.body.getTypeAsync(function (t) {
@@ -161,7 +161,7 @@ function plaatsHandtekening(event) {
       });
     };
 
-    // Experiment: onzichtbaar startpunt in Arial 10 pt waar de cursor staat, een keer per mail
+    // Experiment: na de handtekening een onzichtbaar startpunt in Arial 10 pt waar de cursor staat, een keer per mail
     var zetLettertype = function (verder) {
       if (!OADMT.testLettertype(p.emailAddress)) { verder(); return; }
       lees('oadmtLettertype', function (al) {
@@ -181,17 +181,15 @@ function plaatsHandtekening(event) {
       });
     };
 
-    zetLettertype(function () {
-      // Gewone handtekening voor wie geen informele versie heeft
-      if (!a.groet) { zetHandtekening(false); return; }
-      // Informeel bij een nieuwe mail; de knop wisselt tussen informeel en formeel
-      if (nieuweMail) { bewaar('oadmtStijl', 'informeel', function () { zetHandtekening(true); }); return; }
-      // Nog niets onthouden voor deze mail? Dan is dit de eerste keer: informeel.
-      // Wel iets onthouden? Dan is het een klik op de knop: wisselen.
-      lees('oadmtStijl', function (huidig) {
-        var nieuw = !huidig ? 'informeel' : (huidig === 'formeel' ? 'informeel' : 'formeel');
-        bewaar('oadmtStijl', nieuw, function () { zetHandtekening(nieuw === 'informeel'); });
-      });
+    // Gewone handtekening voor wie geen informele versie heeft
+    if (!a.groet) { zetHandtekening(false); return; }
+    // Informeel bij een nieuwe mail; de knop wisselt tussen informeel en formeel
+    if (nieuweMail) { bewaar('oadmtStijl', 'informeel', function () { zetHandtekening(true); }); return; }
+    // Nog niets onthouden voor deze mail? Dan is dit de eerste keer: informeel.
+    // Wel iets onthouden? Dan is het een klik op de knop: wisselen.
+    lees('oadmtStijl', function (huidig) {
+      var nieuw = !huidig ? 'informeel' : (huidig === 'formeel' ? 'informeel' : 'formeel');
+      bewaar('oadmtStijl', nieuw, function () { zetHandtekening(nieuw === 'informeel'); });
     });
   } catch (e) { mislukt(e); }
 }
